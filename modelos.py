@@ -116,7 +116,8 @@ def candidatos(n_clases, con_secuencia=False, rapido=False):
         # Una sola capa chica: con unos cientos de reps, (64, 32) tenía más parámetros que datos.
         "MLP": (make_pipeline(imp(), StandardScaler(), MLPClassifier(
             hidden_layer_sizes=(32,), max_iter=1000, random_state=0)),
-            {"mlpclassifier__alpha": [1e-3, 1e-1, 1.0]}),
+            {"mlpclassifier__hidden_layer_sizes": [(16,), (32,), (32, 16)],
+             "mlpclassifier__alpha": [1e-3, 1e-1, 1.0]}),
     }
     res = {n: {"base": b, "grid": {} if rapido else g, "entrada": "tabular"} for n, (b, g) in c.items()}
     if con_secuencia:

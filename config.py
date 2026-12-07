@@ -13,6 +13,8 @@ CAMARA = 0
 # Para cada ejercicio:
 #   angulo    -> ángulo principal con el que se cuentan las repeticiones
 #   mendeley  -> nombre del ejercicio en el dataset de Mendeley (importar_mendeley.py)
+#   vista     -> vista de la cámara con la que se graba y se entrena ("side" si no se indica)
+#   delta_inicio -> DELTA_INICIO propio del ejercicio (si su ángulo principal se mueve menos)
 #   etiquetas -> clases del modelo de técnica (bien/mal) y el mensaje que se muestra en vivo
 #   errores   -> errores específicos que se pueden grabar (ver PROTOCOLO_GRABACION.md). Un video
 #                <ejercicio>__<error>__<n>.mp4 cuenta como "mal" para el modelo de técnica y,
@@ -31,17 +33,24 @@ EJERCICIOS = {
             "torso_inclinado": "Pecho arriba: no inclines tanto el torso",
         },
     },
-    "lagartija": {
-        "nombre": "Lagartija",
-        "angulo": "codo",
-        "mendeley": "push_up",
+    # Flexión lateral de pie con mancuerna (standing dumbbell side bend). Se graba DE FRENTE: de
+    # perfil la inclinación hacia los lados casi no se ve (medido con el dataset: ±25-40° de
+    # frente contra 10-25° y mucho ruido de perfil). Cada inclinación hacia un lado es una rep.
+    "flexion_lateral": {
+        "nombre": "Flexion lateral",
+        "angulo": "lateral",
+        "mendeley": "abs",
+        "vista": "front",
+        # el tronco se inclina 15-40° (bien) y ~10° (recorrido corto): el DELTA_INICIO general de 25° no
+        # alcanza. Con 6° se cuentan todas en los videos propios; quieto, la señal varía < 1°.
+        "delta_inicio": 6.0,
         "etiquetas": {
             "bien": "Buena tecnica",
-            "mal": "Corrige: cuerpo recto y baja hasta ~90 grados de codo",
+            "mal": "Corrige: inclinate solo de la cintura, sin mover la cadera",
         },
         "errores": {
-            "cadera_caida": "Aprieta abdomen: la cadera se cae",
-            "poco_profunda": "Baja mas: codo hasta ~90 grados",
+            "recorrido_corto": "Inclinate mas: baja la mancuerna hasta la rodilla",
+            "cadera_desplazada": "Cadera quieta: dobla la cintura, no empujes la cadera",
         },
     },
     "curl": {
@@ -82,6 +91,7 @@ SUAVIZADO = 5           # predicciones que se votan en vivo para que no "parpade
 MIN_REPS_SERIE = 3      # reps necesarias para dar el veredicto de la serie (promedio de p(mal) de sus reps)
 PROB_MIN_EJERCICIO = 0.6
 UMBRAL_MOVIMIENTO = 6.0  # desviación estándar (grados) mínima de codo o rodilla para considerar que hay ejercicio
+UMBRAL_MOVIMIENTO_LATERAL = 2.5  # lo mismo para la inclinación lateral, que se mueve menos (quieto: < 1°)
 
 # Conteo de repeticiones con el ángulo principal
 DELTA_INICIO = 25.0     # la rep empieza cuando el ángulo baja esto (grados) desde el máximo reciente
@@ -109,7 +119,8 @@ RASGOS_REP = ("basicos",)
 PUNTOS_SECUENCIA = 64                   # una rep se remuestrea a este número de puntos para ROCKET
 
 # Entrenamiento y evaluación (entrenar.py, experimentos.py, evaluar_sistema.py)
-VISTAS_ENTRENAR = ("side",)  # vistas del dataset de Mendeley con las que se entrena (los videos propios cuentan como side)
+VISTAS_ENTRENAR = ("side",)  # vistas del dataset de Mendeley con las que se entrena. "side" = la vista principal de
+                             # cada ejercicio (EJERCICIOS[...]["vista"]: frente en la flexión lateral); los videos propios cuentan como principal
 PASO_ENTRENAR_S = 1.0   # paso entre ventanas al entrenar: con 0.33 s las ventanas se traslapan 83 % y casi se repiten
 FRACCION_TEST = 0.2     # personas que se apartan como prueba final (no se usan para elegir nada)
 MIN_PERSONAS_TEST = 10  # con menos personas no se aparta prueba (solo validación cruzada)
@@ -123,4 +134,8 @@ REPETICIONES_CV = 2     # repeticiones de la CV externa con distinta partición
 #         es decir "mal" a todo (recall 1, F2 = 0.83) y el F1 macro se desploma.
 # Con ~20 personas, ambos umbrales salieron inestables y bajaron el F1 macro entre 0.02 y 0.15.
 CRITERIO_UMBRAL = None
+# Modelo que se despliega en cada tarea. La práctica pide un perceptrón multicapa: el MLP se entrena
+# y se guarda aunque otro candidato saque más F1; los demás se siguen evaluando como comparación
+# (líneas base, Wilcoxon). None = desplegar el de mejor F1 macro en la CV.
+MODELO_PRINCIPAL = "MLP"
 SEMILLA = 0

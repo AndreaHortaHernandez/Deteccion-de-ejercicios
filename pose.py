@@ -18,7 +18,9 @@ PUNTOS = {
     "cadera": (23, 24), "rodilla": (25, 26), "tobillo": (27, 28),
 }
 PIE = (31, 32)  # punta del pie
-ANGULOS = ["rodilla", "cadera", "codo", "hombro", "torso", "linea_cuerpo"]
+# lateral: inclinación del tronco hacia los lados vista DE FRENTE (180 = derecho, menos = inclinado;
+# es la señal de la flexión lateral). Usa los puntos medios de hombros y caderas, no un solo lado.
+ANGULOS = ["rodilla", "cadera", "codo", "hombro", "torso", "linea_cuerpo", "lateral"]
 # medidas normalizadas por la longitud del segmento (no dependen de la distancia a la cámara)
 MEDIDAS = ["prof_cadera", "rodilla_pie"]
 SENALES = ANGULOS + MEDIDAS
@@ -114,6 +116,8 @@ def senales(lm, w, h, lado):
     nan = float("nan")
     torso = P["hombro"] - P["cadera"]
     inclinacion = math.degrees(math.atan2(abs(torso[0]), -torso[1]))  # 0 = torso vertical, 90 = horizontal
+    centro = (lm[11, :2] + lm[12, :2] - lm[23, :2] - lm[24, :2]) / 2 * np.array([w, h], dtype=np.float32)
+    lateral = 180.0 - abs(math.degrees(math.atan2(float(centro[0]), -float(centro[1]))))
     rodilla, tobillo = ve["rodilla"], ve["rodilla"] and ve["tobillo"]
     muslo = float(np.linalg.norm(P["rodilla"] - P["cadera"]))
     espinilla = float(np.linalg.norm(P["rodilla"] - P["tobillo"]))
@@ -132,6 +136,7 @@ def senales(lm, w, h, lado):
         _ang(P["codo"], P["hombro"], P["cadera"]),
         inclinacion,
         _ang(P["hombro"], P["cadera"], P["tobillo"]) if ve["tobillo"] else nan,
+        lateral,
         prof,
         rod_pie,
     ]
@@ -234,11 +239,11 @@ ESTAD_BASICOS = ["min", "max", "media", "std", "rango"]
 
 def nombres_rasgos_rep():
     """Familias (config.RASGOS_REP):
-    basicos -> mín., máx., media, desv. y rango de los 6 ángulos + duración (los de la versión 1)
+    basicos -> mín., máx., media, desv. y rango de los 7 ángulos + duración (los de la versión 1)
     estad -> media, desv. y extremos de cada señal en toda la rep (rasgos genéricos)
     fase  -> duración de bajada y subida, velocidad angular máxima y recorrido del ángulo principal
     flex  -> valor de cada señal en el punto de máxima flexión (fondo de la sentadilla, pecho
-             abajo en la lagartija, codo arriba en el curl): ahí se ve casi todo error de técnica
+             más inclinado en la flexión lateral, codo arriba en el curl): ahí se ve casi todo error de técnica
     """
     nombres = []
     if "basicos" in config.RASGOS_REP:
@@ -302,17 +307,19 @@ def secuencia_rep(A, t):
 
 
 def hay_movimiento(A):
-    """True si el codo o la rodilla se mueven lo suficiente en la ventana."""
+    """True si el codo, la rodilla o la inclinación lateral se mueven lo suficiente en la ventana."""
     A = np.asarray(A, dtype=np.float64)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
         d = [np.nanstd(A[:, SENALES.index(s)]) for s in ("codo", "rodilla")]
-    return float(np.max(np.nan_to_num(d))) >= config.UMBRAL_MOVIMIENTO
+        lat = np.nanstd(A[:, SENALES.index("lateral")])
+    return (float(np.max(np.nan_to_num(d))) >= config.UMBRAL_MOVIMIENTO
+            or float(np.nan_to_num(lat)) >= config.UMBRAL_MOVIMIENTO_LATERAL)
 
 
 # ----------------------------------------------------------------- repeticiones
 class ContadorReps:
-    """Segmenta repeticiones con el ángulo principal del ejercicio (rodilla o codo).
+    """Segmenta repeticiones con el ángulo principal del ejercicio (rodilla, codo o lateral).
 
     Una rep empieza cuando el ángulo baja DELTA_INICIO grados desde el máximo reciente
     (posición extendida) y termina cuando recupera RECUPERACION (70 %) del recorrido entre
@@ -371,9 +378,16 @@ class ContadorReps:
         return None
 
 
+def nuevo_contador(ejercicio, **kw):
+    """Contador con el ángulo principal y el DELTA_INICIO propio del ejercicio (si tiene uno)."""
+    cfg = config.EJERCICIOS[ejercicio]
+    kw.setdefault("delta_inicio", cfg.get("delta_inicio"))
+    return ContadorReps(cfg["angulo"], **kw)
+
+
 def contar_reps(t, A, ejercicio, **kw):
     """Corre el contador sobre una sesión completa. Devuelve la lista de (señales_rep, tiempos_rep)."""
-    cont = ContadorReps(config.EJERCICIOS[ejercicio]["angulo"], **kw)
+    cont = nuevo_contador(ejercicio, **kw)
     reps = []
     for a, tt in zip(A, t):
         r = cont.actualizar(a, tt)
@@ -492,7 +506,7 @@ class Analizador:
         self.ultimo = self.historial[-1] if self.historial else None
         self.ejercicio = nuevo
         self.t_serie = t0
-        self.contador = ContadorReps(config.EJERCICIOS[nuevo]["angulo"])
+        self.contador = nuevo_contador(nuevo)
         veredicto = None
         for a, tt in list(self.buf):
             rep = self.contador.actualizar(a, tt)

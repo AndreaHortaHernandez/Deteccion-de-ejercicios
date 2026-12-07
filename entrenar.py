@@ -1,6 +1,6 @@
 """Entrena y evalúa los modelos a partir de los CSV de pose.
 
-1. Modelo de ejercicio: clasifica ventanas de 2 s (sentadilla / lagartija / curl).
+1. Modelo de ejercicio: clasifica ventanas de 2 s (sentadilla / flexión lateral / curl).
 2. Modelo de técnica (uno por ejercicio): clasifica cada repetición (bien / mal).
 
 Protocolo de evaluación:
@@ -11,7 +11,8 @@ Protocolo de evaluación:
   (StratifiedGroupKFold repetida) estima el desempeño; la interna elige hiperparámetros, calibra
   las probabilidades y fija el umbral de p(mal). Se reporta media ± DE entre folds, IC 95 % por
   bootstrap de personas y métricas por video (la etiqueta del dataset es por video).
-- Gana el de mejor F1 macro medio; se compara con los demás con Wilcoxon pareado por persona.
+- Se despliega el MLP (config.MODELO_PRINCIPAL); los demás candidatos quedan como comparación
+  y se contrastan con él con Wilcoxon pareado por persona.
 - El ganador se entrena con las personas de entrenamiento y se mide en la prueba final. Ese
   modelo se guarda en <modelos>/evaluacion/ (lo usan evaluar_sistema.py y experimentos.py).
 - El modelo para usar en vivo se reentrena con todas las personas y se guarda en <modelos>/.
@@ -44,14 +45,20 @@ VISTAS_MENDELEY = {"side", "diagonal", "front"}
 def cargar_sesiones(dir_datos, vistas=config.VISTAS_ENTRENAR, crudo=False):
     """Lee los CSV de pose. Nombre: <persona>/<ejercicio>__<etiqueta>__<n o vista>.csv, con etiqueta
     bien, mal o un error específico de config.EJERCICIOS[...]["errores"] (cuenta como mal).
-    Los videos propios (sin vista en el nombre) cuentan como vista de perfil (side)."""
+    Los videos propios (sin vista en el nombre) cuentan como la vista principal del ejercicio, y esa
+    vista se llama "side" aunque sea otra (la flexión lateral se graba de frente)."""
     sesiones = []
     for ruta in sorted(Path(dir_datos).rglob("*.csv")):
         partes = ruta.stem.lower().split("__")
         clase = config.clasificar_etiqueta(partes[0], partes[1]) if len(partes) >= 2 else None
         if clase is None:
             continue  # conteos_reales.csv u otros archivos
-        vista = partes[2] if len(partes) > 2 and partes[2] in VISTAS_MENDELEY else "side"
+        principal = config.EJERCICIOS[partes[0]].get("vista", "side")
+        vista = partes[2] if len(partes) > 2 and partes[2] in VISTAS_MENDELEY else principal
+        if vista == principal:
+            vista = "side"
+        elif vista == "side":
+            vista = "perfil"  # el perfil de un ejercicio cuya vista principal es otra: no se usa por defecto
         if vistas and vista not in vistas:
             continue
         lm = pose.leer_landmarks(ruta)
@@ -140,10 +147,12 @@ def evaluar_tarea(nombre, slug, Xs, nombres, y, g, ids, per, prueba, cands, dir_
     tr = ~en_prueba
     if len(set(g[tr])) < 2:
         reporte.append("Solo hay 1 video/persona: no se puede validar. Graba más videos para tener métricas.")
-        c = cands.get("RandomForest") or next(iter(cands.values()))
+        n_uno = config.MODELO_PRINCIPAL if config.MODELO_PRINCIPAL in cands else (
+            "RandomForest" if "RandomForest" in cands else next(iter(cands)))
+        c = cands[n_uno]
         X = Xs[c["entrada"]]
         mod = ModeloCalibrado(c["base"], {}, positiva, config.CRITERIO_UMBRAL).fit(X, y, groups=g)
-        return _paquete(mod, nombres[c["entrada"]], c["entrada"], "RandomForest", None), None, []
+        return _paquete(mod, nombres[c["entrada"]], c["entrada"], n_uno, None), None, []
 
     claves = ["f1_macro", "acierto_bal", "mcc"] + (
         ["recall_mal", "precision_mal", "pr_auc", "brier"] if positiva else ["roc_auc", "brier"])
@@ -157,7 +166,9 @@ def evaluar_tarea(nombre, slug, Xs, nombres, y, g, ids, per, prueba, cands, dir_
         resu[nom] = ev.resumir(res[nom], y[tr], g[tr], ids[tr], positiva)
         print(f"  {nombre:22s} {nom:13s} F1 macro = {resu[nom]['media']['f1_macro']:.3f} "
               f"± {resu[nom]['de']['f1_macro']:.3f}  ({time.time() - t0:.0f} s)", flush=True)
-    mejor = max(resu, key=lambda n: resu[n]["media"]["f1_macro"])
+    mas_alto = max(resu, key=lambda n: resu[n]["media"]["f1_macro"])
+    # se despliega el modelo principal (MLP) si está entre los candidatos; si no, el de mejor F1
+    mejor = config.MODELO_PRINCIPAL if config.MODELO_PRINCIPAL in resu else mas_alto
     s = resu[mejor]
 
     reporte.append("\nMedia ± DE entre folds (ventanas/reps de personas no vistas):")
@@ -166,8 +177,10 @@ def evaluar_tarea(nombre, slug, Xs, nombres, y, g, ids, per, prueba, cands, dir_
                    + (" y pareado por persona (¿su video mal tiene más p(mal) que su video bien?):" if positiva else ":"))
     reporte += [f"  {n:14s} F1 macro = {r['video']['f1_macro']:.3f}   acierto bal. = {r['video']['acierto_bal']:.3f}"
                 + (f"   pareado = {r['pareado']:.3f}" if positiva else "") for n, r in resu.items()]
-    reporte.append(f"\nMejor modelo: {mejor}   F1 macro = {s['media']['f1_macro']:.3f} "
+    reporte.append(f"\nModelo desplegado: {mejor}   F1 macro = {s['media']['f1_macro']:.3f} "
                    f"(IC 95 % por personas: {s['ic_f1'][0]:.3f}-{s['ic_f1'][1]:.3f})")
+    if mas_alto != mejor:
+        reporte.append(f"Mayor F1 macro de la comparación: {mas_alto} = {resu[mas_alto]['media']['f1_macro']:.3f}")
     reporte.append(f"Hiperparámetros más elegidos: {s['params']}")
     if s["umbral"] is not None:
         reporte.append(f"Umbral de p(mal) (mediana entre folds): {s['umbral']:.3f} "

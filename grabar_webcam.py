@@ -250,10 +250,12 @@ def main():
             texto(vista, "ESPACIO para empezar", y + int(20 * k), 1.1 * k, VERDE)
         elif estado == "listo":
             ej, et, archivo = videos[i]
-            franja(vista, int(H * 0.58), H)
-            y = int(H * 0.65)
-            texto(vista, PREPARACION[ej], y, 0.65 * k, GRIS)
-            y += int(45 * k)
+            franja(vista, int(H * 0.52), H)
+            y = int(H * 0.58)
+            for linea in envolver(PREPARACION[ej], 90):  # la de la flexión lateral no cabe en un renglón
+                texto(vista, linea, y, 0.65 * k, GRIS)
+                y += int(30 * k)
+            y += int(15 * k)
             for linea in envolver(INSTRUCCIONES[(ej, et)], 60):
                 texto(vista, linea, y, 0.95 * k)
                 y += int(45 * k)

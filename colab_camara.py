@@ -139,7 +139,7 @@ def correr(dir_modelos=config.DIR_MODELOS, max_segundos=900):
                 c = analizador.conteo[ej]
                 etiqueta = f"{config.EJERCICIOS[ej]['nombre']} | reps {c['reps']} | bien {c['bien']} | mal {c['mal']}"
             else:
-                etiqueta = "Buscando ejercicio..." if lm is not None else "No te veo: colócate de perfil y completo"
+                etiqueta = "Buscando ejercicio..." if lm is not None else "No te veo: colócate completo (de perfil; de frente en la flexión lateral)"
     print("Cámara detenida.")
     for ej, c in analizador.conteo.items():
         if c["reps"]:

@@ -3,15 +3,17 @@
 Dataset: "A Multi-View Raw Video Dataset of Seven Fitness Exercises with Good/Bad Form Labels"
 Duddela Sai Prashanth et al., Mendeley Data, v2, 2026. DOI: 10.17632/kgbb3yn47p.2 (licencia CC BY 4.0)
 
-Solo baja los 3 ejercicios del proyecto y, por defecto, solo la vista de perfil (side):
-~148 videos, ~512 MB. Queda así:
+Solo baja los 3 ejercicios del proyecto y, por defecto, solo la vista principal de cada uno
+(perfil, "side"; en la flexión lateral, frente, "front"): ~150 videos, ~500 MB. Queda así:
     <videos>/mendeley_subject_001/sentadilla__bien__side.mp4
     <videos>/mendeley_subject_001/sentadilla__mal__side.mp4
+    <videos>/mendeley_subject_001/flexion_lateral__bien__front.mp4
     ...
 Los que ya están descargados se saltan, así que se puede volver a correr si se corta.
 
 Uso:
     python importar_mendeley.py --videos /ruta/videos [--vistas side,diagonal] [--max-personas 5]
+"side" en --vistas significa la vista principal de cada ejercicio (config.EJERCICIOS[...]["vista"]).
 """
 import argparse
 import json
@@ -69,7 +71,8 @@ def main():
     tareas = []
     for ej, cfg in config.EJERCICIOS.items():
         for calidad, etiqueta in CALIDAD.items():
-            for vista in vistas:
+            principal = cfg.get("vista", "side")
+            for vista in dict.fromkeys(principal if v == "side" else v for v in vistas):
                 clave = f"Dataset Exercise-wise/{cfg['mendeley']}/{calidad}/{vista}"
                 if clave not in ids:
                     sys.exit(f"No encontré la carpeta '{clave}' en el dataset")

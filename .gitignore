@@ -12,3 +12,4 @@ modelos/*.joblib
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+videos_descartados/

@@ -24,17 +24,16 @@ son las etiquetas: "mal" es genérico, se asigna por video y a mano, sin criteri
   que no se suben al repositorio. En el reporte usen cuadros con el esqueleto dibujado o difuminen
   la cara.
 - **Seguridad:** calentamiento breve, peso ligero en el curl y errores *moderados*. Que nadie se
-  fuerce: si algo duele, se para. Si alguien no puede hacer 5 lagartijas completas, se salta ese
-  ejercicio (anótenlo).
+  fuerce: si algo duele, se para (anótenlo y sáltense ese ejercicio).
 
 ## 2. Cámara y lugar
 
 | Qué | Cómo |
 |---|---|
-| Orientación | **Horizontal** (apaisada) para los 3 ejercicios. La lagartija necesita el ancho. |
-| Vista | **Perfil estricto**: la cámara perpendicular a la persona, como en la vista *side* de Mendeley. Todos con el **mismo lado** hacia la cámara (el izquierdo, como la mayoría de Mendeley). Los ángulos no cambian con el lado, pero así es más parejo. |
+| Orientación | **Horizontal** (apaisada) para los 3 ejercicios. |
+| Vista | Sentadilla y curl: **perfil estricto**, la cámara perpendicular a la persona, como en la vista *side* de Mendeley. Todos con el **mismo lado** hacia la cámara (el izquierdo, como la mayoría de Mendeley). Los ángulos no cambian con el lado, pero así es más parejo. **Flexión lateral: de frente** (como la vista *front* de Mendeley): de perfil la inclinación hacia los lados casi no se ve. |
 | Altura | A la altura de la cadera (~80–100 cm), sobre un tripié o apoyada en algo fijo. **No a mano.** |
-| Distancia | 2.5–4 m: el cuerpo completo, de la cabeza a los pies, con margen en todo el movimiento. Para la lagartija, revisen que entre de la cabeza a los talones. |
+| Distancia | 2.5–4 m: el cuerpo completo, de la cabeza a los pies, con margen en todo el movimiento. En la flexión lateral, que la mancuerna no se salga por los lados. |
 | Calidad | 720p o 1080p a 30 fps. Sin cámara lenta, sin filtros, sin zoom digital. |
 | Luz | De frente o de lado. **Nada de contraluz** (una ventana detrás de la persona). |
 | Fondo | Liso, sin espejos y **sin otras personas en cuadro**. |
@@ -48,7 +47,7 @@ Por persona, **9 videos**: los 3 ejercicios con la técnica correcta y con 2 err
 
 Cada video lleva:
 - **8–10 repeticiones** a ritmo normal (~2 s por rep);
-- **2 segundos quieto** al principio y al final (de pie, o en posición de plancha en la lagartija);
+- **2 segundos quieto** al principio y al final (de pie);
 - **un archivo por video**: se detiene la grabación entre uno y otro;
 - en un video con error, **todas las repeticiones llevan ese error**, y solo ese.
 
@@ -59,12 +58,17 @@ Cada video lleva:
 | `poco_profunda` | Igual, pero bajar solo hasta la mitad (rodilla ~120–130°) | Rodilla mínima, profundidad de cadera |
 | `torso_inclinado` | Profundidad normal, pero llevar el pecho hacia adelante (torso casi horizontal) | Inclinación del torso, ángulo de cadera |
 
-### Lagartija (`lagartija`)
+### Flexión lateral (`flexion_lateral`)
+Flexión lateral de pie con mancuerna (*standing dumbbell side bend*, `abs` en Mendeley). **De
+frente a la cámara.** Mancuerna ligera (2–5 kg) o una botella con agua en una mano. Se inclinan
+**alternando** un lado y el otro, como en Mendeley: **cada inclinación es una repetición** (8–10 en
+total, 4–5 por lado).
+
 | Etiqueta | Cómo se hace | Qué cambia en las señales |
 |---|---|---|
-| `bien` | Cuerpo en línea recta de la cabeza a los talones, manos bajo los hombros, bajar hasta codo ~90° | — |
-| `cadera_caida` | Profundidad normal, pero con el abdomen flojo: la cadera se cae (arco en la espalda baja) | Línea hombro-cadera-tobillo, ángulo de cadera |
-| `poco_profunda` | Cuerpo recto, pero bajar solo un tercio (codo ~130°) | Codo mínimo, recorrido |
+| `bien` | Pies al ancho de hombros, doblar solo la cintura hasta que la mancuerna llegue a la rodilla (~25–30°), cadera quieta, sin girar ni ir hacia adelante; volver derecho | — |
+| `recorrido_corto` | Igual, pero inclinarse solo un poco (~10–15°): la mano no pasa de medio muslo | Inclinación lateral mínima, recorrido |
+| `cadera_desplazada` | Inclinación normal, pero empujando la cadera hacia el lado contrario en lugar de doblar la cintura | Ángulo de cadera, inclinación del torso |
 
 ### Curl de bíceps (`curl`)
 Mancuerna ligera (2–5 kg) o una botella con agua o arena. **Los dos brazos al mismo tiempo** (no
@@ -97,9 +101,9 @@ En minúsculas, sin acentos ni espacios, **con doble guion bajo**. `<n>` es el n
 videos/perez_ana/sentadilla__bien__1.mp4
 videos/perez_ana/sentadilla__poco_profunda__1.mp4
 videos/perez_ana/sentadilla__torso_inclinado__1.mp4
-videos/perez_ana/lagartija__bien__1.mp4
-videos/perez_ana/lagartija__cadera_caida__1.mp4
-videos/perez_ana/lagartija__poco_profunda__1.mp4
+videos/perez_ana/flexion_lateral__bien__1.mp4
+videos/perez_ana/flexion_lateral__recorrido_corto__1.mp4
+videos/perez_ana/flexion_lateral__cadera_desplazada__1.mp4
 videos/perez_ana/curl__bien__1.mp4
 videos/perez_ana/curl__balanceo__1.mp4
 videos/perez_ana/curl__recorrido_parcial__1.mp4
@@ -161,9 +165,9 @@ duplican los datos para medir el contador.
 | | sentadilla__bien__1 | | | |
 | | sentadilla__poco_profunda__1 | | | |
 | | sentadilla__torso_inclinado__1 | | | |
-| | lagartija__bien__1 | | | |
-| | lagartija__cadera_caida__1 | | | |
-| | lagartija__poco_profunda__1 | | | |
+| | flexion_lateral__bien__1 | | | |
+| | flexion_lateral__recorrido_corto__1 | | | |
+| | flexion_lateral__cadera_desplazada__1 | | | |
 | | curl__bien__1 | | | |
 | | curl__balanceo__1 | | | |
 | | curl__recorrido_parcial__1 | | | |

@@ -1,5 +1,7 @@
 # Hallazgos con el dataset real
 
+> **Nota (dic. 2026):** la lagartija se cambió por la **flexión lateral de pie** (`abs` de Mendeley, grabada de frente) porque el equipo no la puede hacer. Los resultados de abajo son de antes del cambio (sentadilla / lagartija / curl); hay que volver a correr `entrenar.py`, `evaluar_sistema.py` y `experimentos.py` para actualizarlos.
+
 Resultados de correr la versión 1 (v1, commit `f47c907`) y la versión 2 (v2, este código) con los
 mismos CSV de pose del dataset de Mendeley: 148 videos de perfil, 25 personas.
 
