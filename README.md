@@ -2,30 +2,30 @@
 
 Práctica 3 · Machine Learning · 3.er parcial
 
-Reconoce tres ejercicios (**sentadilla**, **lagartija** y **curl de bíceps**), cuenta las repeticiones y avisa si cada una está **bien** o **mal** hecha. Corre en **Google Colab**, así que no hace falta una computadora potente.
+Reconoce tres ejercicios (**sentadilla**, **flexión lateral** y **curl de bíceps**), cuenta las repeticiones y avisa si cada una está **bien** o **mal** hecha. Corre en **Google Colab**, así que no hace falta una computadora potente.
 
 ## Cómo funciona
 
 ```
-video / cámara ──► MediaPipe Pose (33 puntos) ──► 8 señales por cuadro
+video / cámara ──► MediaPipe Pose (33 puntos) ──► 9 señales por cuadro
                                                      │
                      ┌───────────────────────────────┴──────────────────────────┐
                      ▼                                                          ▼
      Ventanas de 2 s (media, desv., p5, p95)                 Corte de repeticiones con el ángulo principal
-                     │                                       (rodilla o codo: baja ≥ 25° y recupera 70 %)
+                     │                                  (rodilla, codo o lateral: baja ≥ 25° (6° lateral), recupera 70 %)
                      ▼                                                          ▼
        Modelo de EJERCICIO                                  Rasgos por repetición (mín., máx., media,
-   (sentadilla / lagartija / curl)                           desv., rango de cada ángulo + duración)
+(sentadilla / flexión lateral / curl)                         desv., rango de cada ángulo + duración)
                                                                                 ▼
                                                    Modelo de TÉCNICA del ejercicio detectado
                                                                 (bien / mal)
 ```
 
-- **Señales:** 6 ángulos (rodilla, cadera, codo, hombro, inclinación del torso respecto a la vertical y línea hombro-cadera-tobillo) y 2 medidas normalizadas por la longitud del segmento: profundidad de la cadera respecto a la rodilla y rodilla delante de la punta del pie. Al usar ángulos y proporciones en lugar de píxeles, el modelo no depende de la distancia a la cámara, del lado ni de la estatura.
+- **Señales:** 7 ángulos (rodilla, cadera, codo, hombro, inclinación del torso respecto a la vertical, línea hombro-cadera-tobillo e inclinación lateral del tronco vista de frente, con los puntos medios de hombros y caderas) y 2 medidas normalizadas por la longitud del segmento: profundidad de la cadera respecto a la rodilla y rodilla delante de la punta del pie. Al usar ángulos y proporciones en lugar de píxeles, el modelo no depende de la distancia a la cámara, del lado ni de la estatura.
 - **Preprocesamiento** (`pose.ProcesadorPose`, igual al entrenar y en vivo): el lado del cuerpo se fija con histéresis (para que los ángulos no salten de un brazo al otro); una mediana móvil causal de 5 cuadros quita el temblor de MediaPipe; si la rodilla o el tobillo no se ven, las señales de la pierna quedan vacías (NaN) en lugar de meter basura.
-- **Corte de repeticiones:** la rep empieza en el último cuadro cerca del máximo, justo antes de bajar. Antes empezaba en el máximo, que con el temblor podía quedar segundos atrás (en la pausa de arriba); las reps pasaban de 10 s y el contador se reiniciaba: en lagartija se perdían ~60 repeticiones del dataset.
+- **Corte de repeticiones:** la rep empieza en el último cuadro cerca del máximo, justo antes de bajar. Antes empezaba en el máximo, que con el temblor podía quedar segundos atrás (en la pausa de arriba); las reps pasaban de 10 s y el contador se reiniciaba: en lagartija (el ejercicio que había antes de la flexión lateral) se perdían ~60 repeticiones del dataset.
 - **Ventanas por tiempo** (2 s), no por número de cuadros, para que funcione igual con videos de 15 o 30 fps y con la cámara de Colab, que va más lenta. Al entrenar se toma una cada 1 s (con 0.33 s se traslapaban 83 % y casi se repetían); en vivo, una cada 0.33 s.
-- **Rasgos de técnica:** por defecto, mínimo, máximo, media, desviación y rango de los 6 ángulos más la duración de la rep (31 rasgos, los mismos de la versión 1). También están implementadas tres familias más (estadísticas robustas de las 8 señales, fase de la repetición y valores en el punto de máxima flexión), pero con el dataset real no mejoraron y en algunos modelos empeoraron, así que quedaron como opción (`config.RASGOS_REP`) y como ablación.
+- **Rasgos de técnica:** por defecto, mínimo, máximo, media, desviación y rango de los 7 ángulos más la duración de la rep (36 rasgos; en la versión 1 eran 31, sin la inclinación lateral). También están implementadas tres familias más (estadísticas robustas de las 9 señales, fase de la repetición y valores en el punto de máxima flexión), pero con el dataset real no mejoraron y en algunos modelos empeoraron, así que quedaron como opción (`config.RASGOS_REP`) y como ablación.
 
 ## Evaluación
 
@@ -44,7 +44,7 @@ Los resultados con el dataset real y lo que significan están en [HALLAZGOS.md](
 | Ejercicio | Ángulo para contar repeticiones |
 |---|---|
 | Sentadilla | rodilla |
-| Lagartija | codo |
+| Flexión lateral | inclinación lateral (de frente) |
 | Curl de bíceps | codo |
 
 ## Datos
@@ -53,7 +53,7 @@ Se entrena con un dataset público:
 
 > Duddela Sai Prashanth, Priya Kamath, Rakshith Bhandary, S Ashlesh Pai, Pratham PN, Advith P, Abhishek Mashetty (2026). *A Multi-View Raw Video Dataset of Seven Fitness Exercises with Good/Bad Form Labels*. Mendeley Data, v2. https://doi.org/10.17632/kgbb3yn47p.2 — Licencia CC BY 4.0.
 
-26 personas grabadas con celular en un gimnasio, 7 ejercicios, cada uno con forma buena y mala, desde 3 vistas. Usamos los 3 ejercicios del proyecto en vista de **perfil**: ~148 videos (~512 MB). `importar_mendeley.py` los descarga directo de la API pública de Mendeley; no hace falta bajar el ZIP a mano.
+26 personas grabadas con celular en un gimnasio, 7 ejercicios, cada uno con forma buena y mala, desde 3 vistas. Usamos los 3 ejercicios del proyecto: sentadilla y curl en vista de **perfil**, y la flexión lateral (`abs`) de **frente**, porque de perfil la inclinación hacia los lados casi no se ve: ~150 videos (~500 MB). `importar_mendeley.py` los descarga directo de la API pública de Mendeley; no hace falta bajar el ZIP a mano.
 
 **Videos propios con errores específicos:** es la mejora que más mueve el resultado. Cómo grabarlos (cámara, ejercicios, errores, nombres y conteo de repeticiones) está en [PROTOCOLO_GRABACION.md](PROTOCOLO_GRABACION.md). Van en la misma carpeta:
 
@@ -68,10 +68,10 @@ Nombre: `ejercicio__etiqueta__n.mp4` (doble guion bajo). La etiqueta es `bien`, 
 | Ejercicio | Errores |
 |---|---|
 | `sentadilla` | `poco_profunda`, `torso_inclinado` |
-| `lagartija` | `cadera_caida`, `poco_profunda` |
+| `flexion_lateral` | `recorrido_corto`, `cadera_desplazada` |
 | `curl` | `balanceo`, `recorrido_parcial` |
 
-Un video con error cuenta como `mal` para el modelo de técnica y además entrena un modelo que dice **qué** error es, para que en vivo salga el mensaje específico ("Baja mas...", "Aprieta abdomen..."). Se necesitan al menos 2 errores grabados por 2 o más personas. Para grabar con la webcam de una laptop: doble clic en `grabar.bat` (`grabar_webcam.py`); guía cada paso en pantalla y guarda los videos ya con nombre. Si graban con celular, `guia_grabacion.py` guía la grabación paso a paso y guarda las reps contadas (`grabar`), genera el guion imprimible (`guion`), pone el nombre correcto a los videos del celular (`renombrar`) y los revisa antes de extraer la pose (`revisar`); en el notebook es el paso 3b. `extraer_videos.py` crea `datos/conteos_reales.csv` con una fila por video para anotar las repeticiones reales.
+Un video con error cuenta como `mal` para el modelo de técnica y además entrena un modelo que dice **qué** error es, para que en vivo salga el mensaje específico ("Baja mas...", "Cadera quieta..."). Se necesitan al menos 2 errores grabados por 2 o más personas. Para grabar con la webcam de una laptop: doble clic en `grabar.bat` (`grabar_webcam.py`); guía cada paso en pantalla y guarda los videos ya con nombre. Si graban con celular, `guia_grabacion.py` guía la grabación paso a paso y guarda las reps contadas (`grabar`), genera el guion imprimible (`guion`), pone el nombre correcto a los videos del celular (`renombrar`) y los revisa antes de extraer la pose (`revisar`); en el notebook es el paso 3b. `extraer_videos.py` crea `datos/conteos_reales.csv` con una fila por video para anotar las repeticiones reales.
 
 ## Correrlo en Colab
 

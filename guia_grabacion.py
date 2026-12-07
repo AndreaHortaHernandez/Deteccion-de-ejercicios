@@ -40,7 +40,8 @@ EXT = {".mp4", ".mov", ".avi", ".mkv", ".m4v", ".webm", ".3gp"}
 
 PREPARACION = {
     "sentadilla": "De pie, de perfil (lado izquierdo hacia la cámara), pies al ancho de los hombros.",
-    "lagartija": "De perfil, en plancha. Revisen que se vea de la cabeza a los talones.",
+    "flexion_lateral": "De pie, DE FRENTE a la cámara (no de perfil), pies al ancho de los hombros, una "
+                       "mancuerna ligera (o una botella con agua) en una mano. Inclinarse alternando un lado y el otro.",
     "curl": "De pie, de perfil, una mancuerna ligera (2-5 kg, o una botella con agua) en cada mano. "
             "Los DOS brazos al mismo tiempo, no alternado.",
 }
@@ -49,9 +50,11 @@ INSTRUCCIONES = {
     ("sentadilla", "bien"): "Bajar hasta muslos paralelos al piso o más (rodilla ~90°), espalda neutra, talones en el piso.",
     ("sentadilla", "poco_profunda"): "Igual que bien, pero bajar solo hasta la mitad (rodilla ~120-130°).",
     ("sentadilla", "torso_inclinado"): "Profundidad normal, pero llevar el pecho hacia adelante (torso casi horizontal).",
-    ("lagartija", "bien"): "Cuerpo recto de la cabeza a los talones, manos bajo los hombros, bajar hasta codo ~90°.",
-    ("lagartija", "cadera_caida"): "Profundidad normal, pero con el abdomen flojo: la cadera se cae (arco en la espalda baja).",
-    ("lagartija", "poco_profunda"): "Cuerpo recto, pero bajar solo un tercio (codo ~130°).",
+    ("flexion_lateral", "bien"): "Doblar solo la cintura hacia un lado hasta que la mancuerna llegue a la rodilla "
+                                 "(~25-30°), cadera quieta, sin girar ni ir hacia adelante; volver derecho y al otro lado.",
+    ("flexion_lateral", "recorrido_corto"): "Igual, pero inclinarse solo un poco (~10-15°): la mano no pasa de medio muslo.",
+    ("flexion_lateral", "cadera_desplazada"): "Inclinación normal, pero empujando la cadera hacia el lado contrario "
+                                              "en lugar de doblar la cintura.",
     ("curl", "bien"): "Codos pegados al torso, torso quieto; extender casi del todo abajo y subir completo.",
     ("curl", "balanceo"): "Echar el torso hacia atrás (~15-20°) para subir con impulso. Moderado: no forzar la espalda.",
     ("curl", "recorrido_parcial"): "Solo la mitad del movimiento: no extender abajo ni subir del todo.",
@@ -125,7 +128,7 @@ def cmd_guion(args):
     omitir = set(args.omitir.split(",")) if args.omitir else set()
     lineas = ["# Guion de grabación", "",
               "Antes de empezar (ver PROTOCOLO_GRABACION.md):", "",
-              "- Celular **horizontal**, en tripié a la altura de la cadera, a 2.5-4 m, **de perfil**.",
+              "- Celular **horizontal**, en tripié a la altura de la cadera, a 2.5-4 m, **de perfil** (la flexión lateral, **de frente**).",
               "- 720p o 1080p a 30 fps. Sin cámara lenta, sin filtros, sin zoom.",
               "- Fondo liso, sin contraluz, sin otras personas en cuadro. Ropa ajustada.",
               "- Graben 5 s de prueba y revisen que se vea todo el cuerpo durante todo el movimiento.",

@@ -1,6 +1,6 @@
 """Entrena y evalúa los modelos a partir de los CSV de pose.
 
-1. Modelo de ejercicio: clasifica ventanas de 2 s (sentadilla / lagartija / curl).
+1. Modelo de ejercicio: clasifica ventanas de 2 s (sentadilla / flexión lateral / curl).
 2. Modelo de técnica (uno por ejercicio): clasifica cada repetición (bien / mal).
 
 Protocolo de evaluación:
@@ -44,14 +44,20 @@ VISTAS_MENDELEY = {"side", "diagonal", "front"}
 def cargar_sesiones(dir_datos, vistas=config.VISTAS_ENTRENAR, crudo=False):
     """Lee los CSV de pose. Nombre: <persona>/<ejercicio>__<etiqueta>__<n o vista>.csv, con etiqueta
     bien, mal o un error específico de config.EJERCICIOS[...]["errores"] (cuenta como mal).
-    Los videos propios (sin vista en el nombre) cuentan como vista de perfil (side)."""
+    Los videos propios (sin vista en el nombre) cuentan como la vista principal del ejercicio, y esa
+    vista se llama "side" aunque sea otra (la flexión lateral se graba de frente)."""
     sesiones = []
     for ruta in sorted(Path(dir_datos).rglob("*.csv")):
         partes = ruta.stem.lower().split("__")
         clase = config.clasificar_etiqueta(partes[0], partes[1]) if len(partes) >= 2 else None
         if clase is None:
             continue  # conteos_reales.csv u otros archivos
-        vista = partes[2] if len(partes) > 2 and partes[2] in VISTAS_MENDELEY else "side"
+        principal = config.EJERCICIOS[partes[0]].get("vista", "side")
+        vista = partes[2] if len(partes) > 2 and partes[2] in VISTAS_MENDELEY else principal
+        if vista == principal:
+            vista = "side"
+        elif vista == "side":
+            vista = "perfil"  # el perfil de un ejercicio cuya vista principal es otra: no se usa por defecto
         if vistas and vista not in vistas:
             continue
         lm = pose.leer_landmarks(ruta)
