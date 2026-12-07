@@ -73,7 +73,10 @@ def importar_conteos_propios(dir_videos, dir_datos):
     for c in sorted(dir_videos.glob("*/conteos.csv")):
         with open(c, encoding="utf-8") as fh:
             for f in csv.DictReader(fh):
-                destino = por_id.get(f.get("id", ""))
+                # la persona es la carpeta donde está conteos.csv, no la del id: así sigue
+                # funcionando si alguien renombró su carpeta después de grabar
+                video = f.get("id", "").replace("\\", "/").split("/")[-1]
+                destino = por_id.get(f"{c.parent.name}/{video}")
                 if destino is not None and not destino.get("reps_reales") and f.get("reps_reales"):
                     destino["reps_reales"] = f["reps_reales"]
                     n += 1
