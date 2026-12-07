@@ -134,4 +134,8 @@ REPETICIONES_CV = 2     # repeticiones de la CV externa con distinta partición
 #         es decir "mal" a todo (recall 1, F2 = 0.83) y el F1 macro se desploma.
 # Con ~20 personas, ambos umbrales salieron inestables y bajaron el F1 macro entre 0.02 y 0.15.
 CRITERIO_UMBRAL = None
+# Modelo que se despliega en cada tarea. La práctica pide un perceptrón multicapa: el MLP se entrena
+# y se guarda aunque otro candidato saque más F1; los demás se siguen evaluando como comparación
+# (líneas base, Wilcoxon). None = desplegar el de mejor F1 macro en la CV.
+MODELO_PRINCIPAL = "MLP"
 SEMILLA = 0

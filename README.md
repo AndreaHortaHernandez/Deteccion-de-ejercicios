@@ -33,7 +33,7 @@ Las ventanas y repeticiones de una persona no son independientes: la unidad real
 
 1. **Prueba final:** antes de todo se aparta el 20 % de las personas. No se usa para elegir nada y se evalúa una sola vez.
 2. **Validación cruzada anidada** (`StratifiedGroupKFold` por persona): la externa (5 folds × 2 repeticiones) estima el desempeño; la interna elige hiperparámetros y **calibra** las probabilidades (regresión logística sobre predicciones fuera de fold, descartada si invierte o empeora las predicciones). La decisión es la del propio modelo con clases balanceadas; un umbral ajustado (F2 o acierto balanceado) quedó como opción en `config.CRITERIO_UMBRAL` porque con los datos reales resultó inestable. Lo que se evalúa es exactamente la regla que se usa en vivo (`modelos.ModeloCalibrado`).
-3. **Candidatos**, de lo más simple a lo más complejo: `Dummy`, `Regla_umbral` (una regla "si rasgo < x" aprendida), regresión logística, Random Forest, HistGradientBoosting, SVM RBF, MLP y, para técnica, **ROCKET** (convoluciones aleatorias sobre la secuencia completa de la rep).
+3. **Candidatos**, de lo más simple a lo más complejo: `Dummy`, `Regla_umbral` (una regla "si rasgo < x" aprendida), regresión logística, Random Forest, HistGradientBoosting, SVM RBF, MLP y, para técnica, **ROCKET** (convoluciones aleatorias sobre la secuencia completa de la rep). El modelo que se despliega es el **MLP** (lo pide la práctica); los demás quedan como referencia y se comparan con él con Wilcoxon.
 4. **Métricas:** F1 macro, acierto balanceado, MCC y, para técnica, recall/precisión/F2 de `mal`, PR-AUC, Brier y **acierto pareado** (¿el video mal de cada persona sale con más p(mal) que su video bien?). Media ± DE entre folds, IC 95 % por bootstrap de personas, métricas por video y Wilcoxon pareado por persona (con Holm) para saber si la diferencia entre modelos es real.
 5. **Sistema completo** (`evaluar_sistema.py`): cada video de prueba pasa por el analizador real; se mide el ejercicio por video, el conteo de repeticiones (contra el conteo real si lo anotan) y la técnica por video.
 6. **Experimentos** (`experimentos.py`): comparación pareada v1 vs. v2, ablaciones, curva de aprendizaje por número de personas y robustez a la vista diagonal.
@@ -116,7 +116,7 @@ Sin argumentos usa las carpetas `datos/`, `modelos/` y `salidas/` del repo. El m
 | `extraer_videos.py` | Videos → CSV con los 33 puntos por cuadro. |
 | `modelos.py` | Candidatos, `ModeloCalibrado` (hiperparámetros + calibración) y ROCKET. |
 | `evaluacion.py` | Validación cruzada anidada, métricas, intervalos de confianza, Wilcoxon y gráficos. |
-| `entrenar.py` | Compara candidatos, mide al ganador en la prueba final y guarda los modelos (incluido el de tipo de error si hay videos propios). |
+| `entrenar.py` | Compara candidatos, despliega el MLP (`config.MODELO_PRINCIPAL`), lo mide en la prueba final y guarda los modelos (incluido el de tipo de error si hay videos propios). |
 | `evaluar_sistema.py` | Evalúa el sistema completo (como en vivo) con las personas de prueba. |
 | `experimentos.py` | Comparación v1 vs. v2, ablaciones, curva de aprendizaje y robustez al punto de vista. |
 | `HALLAZGOS.md` | Resultados con el dataset real, diagnóstico y recomendaciones. |
