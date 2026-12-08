@@ -283,6 +283,9 @@ def main():
     ap.add_argument("--rapido", action="store_true", help="sin búsqueda de hiperparámetros y 1 repetición de la CV")
     ap.add_argument("--candidatos", default="", help="lista separada por coma (por defecto, todos)")
     ap.add_argument("--sin-prueba", action="store_true", help="no apartar personas de prueba final")
+    ap.add_argument("--tareas", default="",
+                    help="solo entrenar estas tareas (separadas por coma), p. ej. error_flexion_lateral; "
+                         "las demás reusan su resultado guardado en SALIDAS/parciales/")
     args = ap.parse_args()
     dir_eval = args.modelos / "evaluacion"
     for d in (args.modelos, dir_eval, args.salidas):
@@ -315,13 +318,42 @@ def main():
     reporte += [f"  {e:11s} {et:18s} {n}" for (e, et), n in sorted(tabla.items())]
     filas = []
 
+    # Cada tarea guarda su parte del reporte y sus filas en SALIDAS/parciales/<tarea>.json al terminar.
+    # Con --tareas solo se entrenan las elegidas; las demás reusan ese resultado guardado.
+    tareas = [t.strip() for t in args.tareas.split(",") if t.strip()]
+    validas = ["ejercicio"] + [f"{p}_{ej}" for ej in config.EJERCICIOS for p in ("tecnica", "error")]
+    if set(tareas) - set(validas):
+        sys.exit(f"Tareas desconocidas: {', '.join(set(tareas) - set(validas))}. Hay: {', '.join(validas)}")
+    dir_parc = args.salidas / "parciales"
+    dir_parc.mkdir(parents=True, exist_ok=True)
+
+    def correr(*a):
+        """evaluar_tarea(*a), o el resultado guardado si --tareas deja fuera esta tarea.
+        Devuelve (modelo final, modelo de evaluación, filas, si_se_entrenó)."""
+        slug = a[1]
+        ruta = dir_parc / f"{slug}.json"
+        if tareas and slug not in tareas:
+            if ruta.exists():
+                p = json.loads(ruta.read_text(encoding="utf-8"))
+                reporte.extend(p["reporte"])
+                print(f"  {slug}: no se entrena; se reusa {ruta}", flush=True)
+                return None, None, p["filas"], False
+            reporte.append(f"\n{slug}: no se entrenó en esta corrida (--tareas) y no hay resultado guardado.")
+            return None, None, [], False
+        n0 = len(reporte)
+        final, de_eval, f = evaluar_tarea(*a)
+        ruta.write_text(json.dumps({"reporte": reporte[n0:], "filas": f}, ensure_ascii=False, indent=1,
+                                   default=lambda o: o.item() if hasattr(o, "item") else str(o)), encoding="utf-8")
+        return final, de_eval, f, True
+
     Xs, y, g, ids, per = dataset_ejercicio(sesiones, por_persona)
-    final, de_eval, f = evaluar_tarea("Ejercicio", "ejercicio", Xs, {"tabular": pose.nombres_rasgos_ventana()},
-                                      y, g, ids, per, prueba, filtrar(candidatos(len(set(y)), rapido=args.rapido)),
-                                      args.salidas, reporte, n_rep)
-    if final is None:
+    final, de_eval, f, corrio = correr("Ejercicio", "ejercicio", Xs, {"tabular": pose.nombres_rasgos_ventana()},
+                                       y, g, ids, per, prueba, filtrar(candidatos(len(set(y)), rapido=args.rapido)),
+                                       args.salidas, reporte, n_rep)
+    if final is None and corrio:
         sys.exit("\n".join(reporte) + "\n\nSe necesitan videos de al menos 2 ejercicios.")
-    joblib.dump(final, args.modelos / "ejercicio.joblib")
+    if final is not None:
+        joblib.dump(final, args.modelos / "ejercicio.joblib")
     if de_eval:
         joblib.dump(de_eval, dir_eval / "ejercicio.joblib")
     filas += f
@@ -335,9 +367,9 @@ def main():
         if len(y) == 0:
             reporte.append(f"\n{ej}: sin repeticiones, no se entrena modelo de técnica.")
             continue
-        final, de_eval, f = evaluar_tarea(f"Tecnica {ej}", f"tecnica_{ej}", Xs, nombres, y, g, ids, per, prueba,
-                                          filtrar(candidatos(len(set(y)), con_secuencia=True, rapido=args.rapido)),
-                                          args.salidas, reporte, n_rep)
+        final, de_eval, f, _ = correr(f"Tecnica {ej}", f"tecnica_{ej}", Xs, nombres, y, g, ids, per, prueba,
+                                      filtrar(candidatos(len(set(y)), con_secuencia=True, rapido=args.rapido)),
+                                      args.salidas, reporte, n_rep)
         if final is not None:
             joblib.dump(final, args.modelos / f"tecnica_{ej}.joblib")
         if de_eval:
@@ -355,9 +387,9 @@ def main():
             ruta_err.unlink(missing_ok=True)
             continue
         # con pocas personas no se aparta prueba: se reporta solo la validación cruzada por persona
-        final, _, f = evaluar_tarea(f"Tipo de error {ej}", f"error_{ej}", Xs, nombres, y, g, ids, per, [],
-                                    filtrar(candidatos(len(set(y)), con_secuencia=True, rapido=args.rapido)),
-                                    args.salidas, reporte, n_rep)
+        final, _, f, _ = correr(f"Tipo de error {ej}", f"error_{ej}", Xs, nombres, y, g, ids, per, [],
+                                filtrar(candidatos(len(set(y)), con_secuencia=True, rapido=args.rapido)),
+                                args.salidas, reporte, n_rep)
         if final is not None:
             joblib.dump(final, ruta_err)
         filas += f
