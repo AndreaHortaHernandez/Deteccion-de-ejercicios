@@ -51,6 +51,9 @@ def metricas(y, pred, proba, clases, positiva=None):
     else:
         Y = (y[:, None] == np.array(clases)[None, :]).astype(float)
         m["brier"] = float(np.mean(np.sum((Y - proba) ** 2, axis=1)))
+        # si en este fold falta alguna clase no se puede calcular; se guarda NaN para que todos los
+        # folds tengan las mismas métricas (resumir promedia con nanmean)
+        m["roc_auc"] = np.nan
         if len(set(y)) == len(clases) == 2:  # p. ej. dos tipos de error
             m["roc_auc"] = roc_auc_score(y == clases[1], proba[:, 1])
         elif len(set(y)) == len(clases):
@@ -187,9 +190,9 @@ def resumir(res, y, g, ids, positiva):
     acierto por persona (promedio entre repeticiones) e IC por bootstrap de personas."""
     clases = res["clases"]
     folds = [f for r in res["reps"] for f in r["folds"]]
-    claves = list(folds[0])
-    s = {"media": {c: float(np.nanmean([f[c] for f in folds])) for c in claves},
-         "de": {c: float(np.nanstd([f[c] for f in folds])) for c in claves}}
+    claves = list(dict.fromkeys(c for f in folds for c in f))  # todas las métricas de todos los folds
+    s = {"media": {c: float(np.nanmean([f.get(c, np.nan) for f in folds])) for c in claves},
+         "de": {c: float(np.nanstd([f.get(c, np.nan) for f in folds])) for c in claves}}
     r0 = res["reps"][0]
     s["ic_f1"] = ic_bootstrap(y, r0["pred"], g, clases)
     umbrales = [u for r in res["reps"] for u in r["umbrales"] if u is not None]

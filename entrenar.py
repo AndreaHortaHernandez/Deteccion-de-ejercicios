@@ -24,6 +24,7 @@ Uso:
 import argparse
 import csv
 import json
+import os
 import sys
 import time
 import warnings
@@ -37,6 +38,11 @@ import config
 import evaluacion as ev
 import pose
 from modelos import ModeloCalibrado, candidatos, describir_regla
+from sklearn.exceptions import ConvergenceWarning
+
+# el MLP llega al máximo de iteraciones en algunos folds; el aviso se repite cientos de veces y tapa los resultados
+warnings.filterwarnings("ignore", category=ConvergenceWarning)
+os.environ.setdefault("PYTHONWARNINGS", "ignore::sklearn.exceptions.ConvergenceWarning")  # procesos en paralelo
 
 VISTAS_MENDELEY = {"side", "diagonal", "front"}
 
